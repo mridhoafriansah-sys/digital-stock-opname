@@ -111,9 +111,13 @@ function cariDataDus(idDus) {
     encodeURIComponent(idDus);
 
   script.onerror = function() {
-    statusText.textContent = "Gagal menghubungi database.";
-    resultText.textContent = "Periksa koneksi internet.";
-  };
+  statusText.textContent = "Gagal memuat Apps Script.";
+
+  resultText.textContent =
+    "URL yang dipanggil: " + script.src;
+
+  console.error("Apps Script URL:", script.src);
+};
 
   document.body.appendChild(script);
 }
