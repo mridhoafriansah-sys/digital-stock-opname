@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digital Stock Opname</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 500px;
+      margin: 30px auto;
+      padding: 20px;
+      text-align: center;
+      background: #f4f6f8;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+    }
+
+    h2 { color: #183b56; }
+
+    button {
+      padding: 12px 20px;
+      margin: 8px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: white;
+      background: #1769aa;
+      font-size: 16px;
+    }
+
+    #stopButton { background: #c0392b; }
+
+    #reader {
+      width: 100%;
+      margin: 20px auto;
+    }
+
+    #result {
+      padding: 15px;
+      background: #e8f5e9;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+
+    #status { color: #555; }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h2>Digital Stock Opname</h2>
+    <p>Prototype QR Code Scanner</p>
+
+    <button id="startButton">Mulai Scan</button>
+    <button id="stopButton">Berhenti</button>
+
+    <div id="reader"></div>
+
+    <p id="status">Scanner belum aktif.</p>
+
+    <h3>Hasil Scan:</h3>
+    <div id="result">Belum ada QR Code</div>
+  </div>
+
+  <script>
+    let scanner = null;
+    let isScanning = false;
+
+    const statusText = document.getElementById("status");
+    const resultText = document.getElementById("result");
+
+    async function startScanner() {
+      if (isScanning) return;
+
+      scanner = new Html5Qrcode("reader");
+
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 }
+          },
+          (decodedText) => {
+            resultText.textContent = decodedText;
+            statusText.textContent = "QR Code berhasil dibaca!";
+            stopScanner();
+          },
+          () => {}
+        );
+
+        isScanning = true;
+        statusText.textContent = "Kamera aktif. Arahkan ke QR Code.";
+      } catch (error) {
+        statusText.textContent =
+          "Kamera gagal dibuka: " + error;
+      }
+    }
+
+    async function stopScanner() {
+      if (!scanner || !isScanning) return;
+
+      try {
+        await scanner.stop();
+        isScanning = false;
+        statusText.textContent = "Scanner berhenti.";
+      } catch (error) {
+        statusText.textContent = "Gagal menghentikan kamera.";
+      }
+    }
+
+    document.getElementById("startButton")
+      .addEventListener("click", startScanner);
+
+    document.getElementById("stopButton")
+      .addEventListener("click", stopScanner);
+  </script>
+</body>
+</html>
