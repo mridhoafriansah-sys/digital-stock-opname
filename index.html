@@ -83,10 +83,14 @@ let isScanning = false;
 const statusText = document.getElementById("status");
 const resultText = document.getElementById("result");
 
+
 function cariDataDus(idDus) {
   statusText.textContent = "Mencari data dus...";
+  resultText.textContent = "Menghubungi database...";
 
   window.handleDusResponse = function(data) {
+    console.log("Respons database:", data);
+
     if (data.success) {
       resultText.innerHTML = `
         <strong>${data.namaPart}</strong><br><br>
@@ -105,22 +109,30 @@ function cariDataDus(idDus) {
 
   const script = document.createElement("script");
 
+  const separator = API_URL.includes("?") ? "&" : "?";
+
   script.src =
     API_URL +
-    "?callback=handleDusResponse&id=" +
-    encodeURIComponent(idDus);
+    separator +
+    "callback=window.handleDusResponse&id=" +
+    encodeURIComponent(idDus) +
+    "&_=" + Date.now();
+
+  script.onload = function() {
+    console.log("Script Apps Script berhasil dimuat.");
+    script.remove();
+  };
 
   script.onerror = function() {
-  statusText.textContent = "Gagal memuat Apps Script.";
-
-  resultText.textContent =
-    "URL yang dipanggil: " + script.src;
-
-  console.error("Apps Script URL:", script.src);
-};
+    statusText.textContent = "Gagal memuat respons Apps Script.";
+    resultText.textContent =
+      "Permintaan gagal. Periksa Console browser.";
+    script.remove();
+  };
 
   document.body.appendChild(script);
 }
+
 
 async function startScanner() {
   if (isScanning) return;
