@@ -134,23 +134,23 @@ function cariDataDus(idDus) {
 }
 
 
+
 async function startScanner() {
   if (isScanning) return;
 
-  scanner = new Html5Qrcode("reader");
+  scanner = new Html5Qrcode("reader", {
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.QR_CODE,
+      Html5QrcodeSupportedFormats.CODE_128
+    ]
+  });
 
   try {
     await scanner.start(
       { facingMode: "environment" },
       {
-       {
-  fps: 10,
-  formatsToSupport: [
-    Html5QrcodeSupportedFormats.QR_CODE,
-    Html5QrcodeSupportedFormats.CODE_128
-  ],
-  qrbox: { width: 300, height: 150 }
-}
+        fps: 10,
+        qrbox: { width: 300, height: 150 }
       },
       async (decodedText) => {
         await stopScanner();
@@ -161,11 +161,13 @@ async function startScanner() {
     );
 
     isScanning = true;
-    statusText.textContent = "Kamera aktif. Arahkan ke QR Code.";
+    statusText.textContent = "Kamera aktif. Arahkan ke barcode.";
   } catch (error) {
     statusText.textContent = "Kamera gagal dibuka: " + error;
+    console.error(error);
   }
 }
+
 
 async function stopScanner() {
   if (!scanner || !isScanning) return;
