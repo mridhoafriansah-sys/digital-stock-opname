@@ -74,57 +74,94 @@
   </div>
 
   <script>
-    let scanner = null;
-    let isScanning = false;
+    
+const API_URL = "MASUKKAN_URL_WEB_APP_KAMU/exec";
 
-    const statusText = document.getElementById("status");
-    const resultText = document.getElementById("result");
+let scanner = null;
+let isScanning = false;
 
-    async function startScanner() {
-      if (isScanning) return;
+const statusText = document.getElementById("status");
+const resultText = document.getElementById("result");
 
-      scanner = new Html5Qrcode("reader");
+function cariDataDus(idDus) {
+  statusText.textContent = "Mencari data dus...";
 
-      try {
-        await scanner.start(
-          { facingMode: "environment" },
-          {
-            fps: 10,
-            qrbox: { width: 250, height: 250 }
-          },
-          (decodedText) => {
-            resultText.textContent = decodedText;
-            statusText.textContent = "QR Code berhasil dibaca!";
-            stopScanner();
-          },
-          () => {}
-        );
+  window.handleDusResponse = function(data) {
+    if (data.success) {
+      resultText.innerHTML = `
+        <strong>${data.namaPart}</strong><br><br>
+        ID Dus: ${data.idDus}<br>
+        ID Part: ${data.idPart}<br>
+        Barcode Part: ${data.barcodePart}<br>
+        Qty Standar: ${data.qtyStandar} pcs
+      `;
 
-        isScanning = true;
-        statusText.textContent = "Kamera aktif. Arahkan ke QR Code.";
-      } catch (error) {
-        statusText.textContent =
-          "Kamera gagal dibuka: " + error;
-      }
+      statusText.textContent = "Data dus berhasil ditemukan!";
+    } else {
+      resultText.textContent = data.message;
+      statusText.textContent = "Data tidak ditemukan.";
     }
+  };
 
-    async function stopScanner() {
-      if (!scanner || !isScanning) return;
+  const script = document.createElement("script");
 
-      try {
-        await scanner.stop();
-        isScanning = false;
-        statusText.textContent = "Scanner berhenti.";
-      } catch (error) {
-        statusText.textContent = "Gagal menghentikan kamera.";
-      }
-    }
+  script.src =
+    API_URL +
+    "?callback=handleDusResponse&id=" +
+    encodeURIComponent(idDus);
 
-    document.getElementById("startButton")
-      .addEventListener("click", startScanner);
+  script.onerror = function() {
+    statusText.textContent = "Gagal menghubungi database.";
+    resultText.textContent = "Periksa koneksi internet.";
+  };
 
-    document.getElementById("stopButton")
-      .addEventListener("click", stopScanner);
+  document.body.appendChild(script);
+}
+
+async function startScanner() {
+  if (isScanning) return;
+
+  scanner = new Html5Qrcode("reader");
+
+  try {
+    await scanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 250 }
+      },
+      async (decodedText) => {
+        await stopScanner();
+        resultText.textContent = decodedText;
+        cariDataDus(decodedText);
+      },
+      () => {}
+    );
+
+    isScanning = true;
+    statusText.textContent = "Kamera aktif. Arahkan ke QR Code.";
+  } catch (error) {
+    statusText.textContent = "Kamera gagal dibuka: " + error;
+  }
+}
+
+async function stopScanner() {
+  if (!scanner || !isScanning) return;
+
+  try {
+    await scanner.stop();
+    isScanning = false;
+  } catch (error) {
+    statusText.textContent = "Gagal menghentikan kamera.";
+  }
+}
+
+document.getElementById("startButton")
+  .addEventListener("click", startScanner);
+
+document.getElementById("stopButton")
+  .addEventListener("click", stopScanner);
+
   </script>
 </body>
 </html>
