@@ -74,11 +74,15 @@
   </div>
 
   <script>
-    
+  
 const API_URL = "https://script.google.com/macros/s/AKfycbyjkpjr98ng6ZHeQ8Gc7DewiCDM3_WQ1YRvI3MovKOIciaRLbMSj6uvdgrdLSL3Itpq/exec";
 
 let scanner = null;
 let isScanning = false;
+let isProcessing = false;
+
+// Menyimpan barcode yang sudah berhasil discan
+const scannedBarcodes = new Set();
 
 const statusText = document.getElementById("status");
 const resultText = document.getElementById("result");
@@ -92,6 +96,10 @@ function cariDataDus(idDus) {
     console.log("Respons database:", data);
 
     if (data.success) {
+
+      // Tandai barcode sebagai sudah berhasil discan
+      scannedBarcodes.add(idDus);
+
       resultText.innerHTML = `
         <strong>${data.namaPart}</strong><br><br>
         ID Dus: ${data.idDus}<br>
@@ -100,15 +108,18 @@ function cariDataDus(idDus) {
         Qty Standar: ${data.qtyStandar} pcs
       `;
 
-      statusText.textContent = "Data dus berhasil ditemukan!";
+      statusText.textContent =
+        "Data ditemukan! Barcode berhasil dicatat.";
+
     } else {
       resultText.textContent = data.message;
       statusText.textContent = "Data tidak ditemukan.";
     }
+
+    isProcessing = false;
   };
 
   const script = document.createElement("script");
-
   const separator = API_URL.includes("?") ? "&" : "?";
 
   script.src =
@@ -124,9 +135,13 @@ function cariDataDus(idDus) {
   };
 
   script.onerror = function() {
-    statusText.textContent = "Gagal memuat respons Apps Script.";
+    statusText.textContent =
+      "Gagal memuat respons Apps Script.";
+
     resultText.textContent =
-      "Permintaan gagal. Periksa Console browser.";
+      "Permintaan gagal. Periksa koneksi internet.";
+
+    isProcessing = false;
     script.remove();
   };
 
@@ -134,9 +149,8 @@ function cariDataDus(idDus) {
 }
 
 
-
 async function startScanner() {
-  if (isScanning) return;
+  if (isScanning || isProcessing) return;
 
   scanner = new Html5Qrcode("reader", {
     formatsToSupport: [
@@ -153,17 +167,44 @@ async function startScanner() {
         qrbox: { width: 300, height: 150 }
       },
       async (decodedText) => {
+
+        // Mencegah callback membaca berkali-kali
+        if (isProcessing) return;
+
+        isProcessing = true;
+
         await stopScanner();
+
+        // Cek apakah barcode sudah pernah berhasil discan
+        if (scannedBarcodes.has(decodedText)) {
+
+          statusText.textContent =
+            "BARCODE DITOLAK!";
+
+          resultText.textContent =
+            "Barcode " + decodedText +
+            " sudah pernah discan.";
+
+          isProcessing = false;
+          return;
+        }
+
         resultText.textContent = decodedText;
+
         cariDataDus(decodedText);
       },
       () => {}
     );
 
     isScanning = true;
-    statusText.textContent = "Kamera aktif. Arahkan ke barcode.";
+    statusText.textContent =
+      "Kamera aktif. Arahkan ke barcode.";
+
   } catch (error) {
-    statusText.textContent = "Kamera gagal dibuka: " + error;
+    isProcessing = false;
+    statusText.textContent =
+      "Kamera gagal dibuka: " + error;
+
     console.error(error);
   }
 }
@@ -176,9 +217,11 @@ async function stopScanner() {
     await scanner.stop();
     isScanning = false;
   } catch (error) {
-    statusText.textContent = "Gagal menghentikan kamera.";
+    statusText.textContent =
+      "Gagal menghentikan kamera.";
   }
 }
+
 
 document.getElementById("startButton")
   .addEventListener("click", startScanner);
